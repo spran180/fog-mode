@@ -33,3 +33,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+client_secret_1062478721795-gtn787rqlltdj4emiao0kou7593mbmmm.apps.googleusercontent.com.json
+fogmode-monitoring-lambda-source.zip
+gmail_client_secret_1062478721795-uhnocbm8tj88qjg6in2ijjluhht2ch84.apps.googleusercontent.com.json
+aws_keys.md
+
