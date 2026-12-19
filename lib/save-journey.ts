@@ -1,30 +1,45 @@
+import { randomUUID } from "node:crypto";
 import { PutCommand } from "@aws-sdk/lib-dynamodb";
 import { db } from "./dynamodb";
-import { randomUUID } from "crypto";
-import {Transport} from "./types/transport";
+import type { Transport } from "./types/transport";
 
-const table = process.env.FOGMODE_TRIPS_TABLE;
-export const legs: Transport[] = [];
+const tableName = process.env.FOGMODE_TRIPS_TABLE || "FogModeTrips";
 
-export async function saveJourney(userSub:string, legs: Transport[], transferMinutes: number) {
-    const journeyId = randomUUID();
-    const now = new Date().toISOString();
+export async function saveJourney(userSub: string, legs: Transport[]) {
+  if (!userSub) throw new Error("Missing authenticated user");
+  if (!Array.isArray(legs) || legs.length < 2 || legs.length > 5) {
+    throw new Error("Provide between 2 and 5 journey legs");
+  }
 
-    const journey = {
-        userSub,
-        journeyId,
-        legs, 
-        transferMinutes,
-        connectionStatus: "PENDING",
-        monitoringEnabled: true,
-        createdAt: now,
-        updatedAt: now,
-    };
+  const now = new Date().toISOString();
+  const journeyId = randomUUID();
 
-    await db.send(new PutCommand({
-        TableName: table,
-        Item: journey,
+  const journey = {
+    userSub,
+    journeyId,
+    legs: legs.map((leg, index) => ({
+      ...leg,
+      legId: leg.legId || randomUUID(),
+      serviceNumber: String(leg.serviceNumber).trim(),
+      // Persist the schedule fields used by the Monitoring Lambda.
+      scheduledDeparture: leg.scheduledDeparture || leg.departure_time,
+      scheduledArrival: leg.scheduledArrival || leg.arrival_time,
+      transferAfter: index === legs.length - 1 ? null : (leg.transferAfter ?? {
+        travelMinutes: 0,
+        bufferMinutes: 0,
+      }),
+    })),
+    monitoringStatus: "STOPPED",
+    connectionStatus: "PENDING",
+    createdAt: now,
+    updatedAt: now,
+  };
 
-        ConditionExpression:  "attribute_not_exists(userSub) AND attribute_not_exists(journeyId)",
-    }));
+  await db.send(new PutCommand({
+    TableName: tableName,
+    Item: journey,
+    ConditionExpression: "attribute_not_exists(userSub) AND attribute_not_exists(journeyId)",
+  }));
+
+  return journey;
 }
