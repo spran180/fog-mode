@@ -216,7 +216,10 @@ async function monitorClaimedJourney(journey, now, key) {
   const checkedAt = now.toISOString();
   const nextCheckAt = calculateNextCheckAt(legs, now);
 
-  let lastAlertedStatus = journey.lastAlertedStatus ?? null;
+  // Clear the alert marker after recovery so a later definite miss can alert again.
+  let lastAlertedStatus = overallRisk === "MISSED"
+    ? (journey.lastAlertedStatus ?? null)
+    : null;
   const shouldAlert = shouldSendAlert(overallRisk, lastAlertedStatus);
 
   if (shouldAlert && (journey.notificationTargetArn || SNS_TOPIC_ARN)) {
@@ -417,13 +420,14 @@ function evaluateConnections(legs, statuses, journey) {
       (departingStatus.fresh && departingStatus.estimatedDeparture) ||
       normalizeIsoUtc(departingLeg.scheduledDeparture);
 
+    // The required transfer time belongs to the arriving leg.
+    // Account for station/airport movement, safety buffer, and boarding cutoff.
+    const transfer = arrivingLeg.transferAfter ?? {};
     const requiredTransferMinutes = Math.max(
       0,
-      Number(
-        arrivingLeg.transferMinutesAfter ??
-        journey.transferMinutes ??
-        30,
-      ),
+      Number(transfer.travelMinutes ?? arrivingLeg.transferMinutesAfter ?? journey.transferMinutes ?? 30) +
+      Number(transfer.bufferMinutes ?? 0) +
+      Number(transfer.boardingCutoffMinutes ?? 0),
     );
 
     if (!arrivalTime || !departureTime) {
@@ -500,9 +504,9 @@ function getOverallRisk(connections) {
 }
 
 function shouldSendAlert(currentRisk, lastAlertedStatus) {
-  if (currentRisk === "UNKNOWN") return false;
-  if (lastAlertedStatus == null) return currentRisk !== "SAFE";
-  return currentRisk !== lastAlertedStatus;
+  // MVP policy: notify only when the connection is definitely missed.
+  // Tentative HIGH_RISK / AT_RISK states are recorded but do not notify.
+  return currentRisk === "MISSED" && lastAlertedStatus !== "MISSED";
 }
 
 // -----------------------------

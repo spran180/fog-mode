@@ -1,53 +1,16 @@
-import {Transport} from "./types/transport";
-import { randomUUID as generateRandomUUID } from "node:crypto";
+import type { Transport, TransportMode } from "./types/transport";
 
-export async function saveJourney(modeNumber:string, mode: Transport["mode"]) {
-    const journeyId = randomUUID();
-    const now = new Date().toISOString();
-    let departureTime = "";
-    let arrivalTime = "";
-    let arrivalLocation = "";
-    let departureLocation = "";
+// Builds one normalized draft leg. This function does not write to DynamoDB.
+// Provider lookups should be performed by a server-side verify-leg endpoint;
+// API keys must never be exposed to a browser bundle.
+export async function makeJourneyLeg(
+  modeNumber: string,
+  mode: TransportMode,
+): Promise<Transport> {
+  const serviceNumber = modeNumber.trim().toUpperCase();
+  if (!serviceNumber) throw new Error("Enter a train, flight or bus number");
 
-    if(mode == "TRAIN") {
-        const res = await fetch(`https://api.railradar.in/v1/trains/${modeNumber}/live`, {
-        headers: { Authorization: `Bearer ${process.env.RAILRADAR_API_TOKEN}` },
-        });
-        const { success, data, error } = await res.json();
-        console.log(success ? data : error);
-        if (success && data) {
-            departureTime = data.dep_time ?? "";
-            arrivalTime = data.arr_time ?? "";
-            arrivalLocation = data.next_station ?? "";
-            departureLocation = data.current_station ?? "";
-        }
-    } else if(mode == "FLIGHT") {
-        const res = await fetch(`https://airlabs.co/api/v9/flight?flight_iata=${modeNumber}&api_key=${process.env.AIRLABS_API_KEY}`);
-        const { success, data, error } = await res.json();
-        console.log(success ? data : error);
-        if (success && data) {
-            departureTime = data.dep_time ?? "";
-            arrivalTime = data.arr_time ?? "";
-            arrivalLocation = data.arr_iata ?? "";
-            departureLocation = data.dep_iata ?? "";
-        }
-    }
-
-    const ride: Transport = {
-        mode: mode,
-        departure_time: departureTime,
-        arrival_time: arrivalTime,
-        estimated_departure_time: null,
-        estimated_arrival_time: null,
-        departure_location: departureLocation,
-        arrival_location: arrivalLocation,
-        duration: 0,
-    };
-
-    const legs: Transport[] = [];
-    legs.push(ride);
-}
-
-function randomUUID() {
-    return generateRandomUUID();
+  throw new Error(
+    "Transport lookup is not connected here yet. Verify the leg through the server-side provider endpoint before adding it.",
+  );
 }

@@ -1,24 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
+// Journey reads will be connected to an authenticated API Gateway GET route.
+// This legacy route is deliberately disabled so it cannot query DynamoDB
+// directly from the Next.js deployment.
+import { NextResponse } from "next/server";
 
-import { getCognitoSub } from "@/lib/cognito-auth";
-
-import { getJourney } from "@/lib/get-journey";
-
-export async function GET(request: NextRequest) {
-  try {
-    const userSub = await getCognitoSub(request);
-
-    const journeys = await getJourney(userSub);
-
-    return NextResponse.json({
-      success: true,
-      journeys,
-    });
-
-  } catch {
-    return NextResponse.json(
-      { error: "Unable to fetch journeys" },
-      { status: 401 }
-    );
-  }
+export async function GET() {
+  return NextResponse.json(
+    { message: "Journey listing API is not wired yet." },
+    { status: 501 },
+  );
 }
