@@ -39,3 +39,5 @@ fogmode-monitoring-lambda-source.zip
 gmail_client_secret_1062478721795-uhnocbm8tj88qjg6in2ijjluhht2ch84.apps.googleusercontent.com.json
 aws_keys.md
 
+_env.local
+.env.local
