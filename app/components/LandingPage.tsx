@@ -27,4 +27,24 @@ const LandingPage = () => {
   )
 }
 
+async function saveJourney() {
+  const res = await fetch("/api/journeys", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({
+      legs
+    })
+  });
+
+  const result = await res.json();
+
+  if (!res.ok) {
+    throw new Error(result.error);
+  }
+
+  return result;
+}
+
 export default LandingPage

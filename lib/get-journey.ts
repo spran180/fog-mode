@@ -2,16 +2,16 @@ import { QueryCommand } from "@aws-sdk/lib-dynamodb";
 
 import { db } from "./dynamodb";
 
-export async function getJourney(userSub: string) {
-    const result = await db.send(new QueryCommand({
-        TableName: process.env.FOGMODE_TRIPS_TABLE,
-        KeyConditionExpression: "userSub = :sub",
-        ExpressionAttributeValues: {
-            ":sub": userSub,
+export async function getJourney(token:string, journeyId: string) {
+
+    const response = await fetch("https://nafexkl2zb.execute-api.ap-southeast-2.amazonaws.com/journeys", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
         },
-        ScanIndexForward: false,
-        Limit: 1, // Get the most recent journey
-    }));
+        body: JSON.stringify({ })
+    })
 
     return result.Items ?? [];
 }

@@ -2,7 +2,8 @@
 import { fetchAuthSession } from "aws-amplify/auth";
 import type { Transport } from "./types/transport";
 
-const API_URL = process.env.NEXT_PUBLIC_FOGMODE_API_URL;
+const API_URL = process.env.FOGMODE_API_URL;
+export const legs:Transport[] = [];
 
 export async function saveJourney(legs: Transport[]) {
   if (!API_URL) throw new Error("NEXT_PUBLIC_FOGMODE_API_URL is not configured");
@@ -20,10 +21,21 @@ export async function saveJourney(legs: Transport[]) {
       "Content-Type": "application/json",
       Authorization: `Bearer ${accessToken}`,
     },
-    body: JSON.stringify({ legs }),
+    body: JSON.stringify({ legs: legs,
+      monitoringStatus: "ACTIVE",
+      connectionStatus: "PENDING",
+      nextCheckAt: new Date().toISOString(),
+      latestLegStatus: "PENDING",
+      connectionTransferStatus: "PENDING",
+      lastCheckedAt: new Date().toISOString(),
+      lastAlertedAt: new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString()
+     }),
   });
 
   const result = await response.json();
+  
   if (!response.ok) throw new Error(result.message || "Failed to save journey");
   return result;
 }
