@@ -1,4 +1,4 @@
-import { Transport, TransportMode } from "./types/transport";
+import type { Transport, TransportMode } from "./types/transport";
 
 export async function fetchTransportDetails(
   serviceNumber: string,
@@ -6,11 +6,11 @@ export async function fetchTransportDetails(
 ): Promise<Transport> {
 
   let data: any;
-  let provider = "";
+  let normalizedServiceNumber = serviceNumber.trim();
 
   if (mode === "TRAIN") {
     const res = await fetch(
-      `https://api.railradar.in/v1/trains/${serviceNumber}/live`,
+      `https://api.railradar.in/v1/trains/${encodeURIComponent(normalizedServiceNumber)}/live`,
       {
         headers: {
           Authorization: `Bearer ${process.env.RAILRADAR_API_TOKEN}`
@@ -20,21 +20,36 @@ export async function fetchTransportDetails(
 
     const result = await res.json();
 
+    if (!res.ok) {
+      throw new Error(`Train lookup failed with HTTP ${res.status}`);
+    }
+
     if (!result.success || !result.data) {
       throw new Error("Invalid train number");
     }
 
     data = result.data;
-    provider = "RAILRADAR";
 
   } else if (mode === "FLIGHT") {
+    const apiKey = process.env.SKYLINK_API_KEY;
+    if (!apiKey) {
+      throw new Error("SKYLINK_API_KEY is not configured on the server");
+    }
 
-    const url = new URL("https://airlabs.co/api/v9/flight");
+    const normalized = serviceNumber.replace(/\s+/g, "").toUpperCase();
+    const url = `https://data.skylinkapi.com/v3/flight_status/${encodeURIComponent(normalized)}`;
 
-    url.searchParams.set("flight_iata", serviceNumber);
-    url.searchParams.set("api_key", process.env.AIRLABS_API_KEY!);
+    const res = await fetch(url, {
+      headers: {
+        "x-api-key": apiKey,
+        Accept: "application/json",
+      },
+    });
 
-    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`SkyLink error: ${res.status}`);
+    }
+
     const result = await res.json();
 
     data = Array.isArray(result.response)
@@ -42,19 +57,17 @@ export async function fetchTransportDetails(
       : result.response;
 
     if (!data) {
-      throw new Error("Invalid flight number");
+      throw new Error(`No flight found for ${normalizedServiceNumber}`);
     }
-
-    provider = "AIRLABS";
 
   } else {
     throw new Error("Bus provider not implemented");
   }
 
-  legs.push({
+  return {
     legId: crypto.randomUUID(),
     mode,
-    serviceNumber,
+    serviceNumber: normalizedServiceNumber,
 
     departure_time: data.dep_time ?? "",
     arrival_time: data.arr_time ?? "",
@@ -76,5 +89,5 @@ export async function fetchTransportDetails(
         : data.arr_iata ?? null,
 
     duration: 0,
-  });
+  };
 }

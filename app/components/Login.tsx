@@ -1,29 +1,32 @@
-'use client';
+
 import React from 'react'
+import { auth, signIn, signOut } from "@/lib/auth";
+import { LoginButton } from "./LoginButton";
+import { LogoutButton } from "./LogoutButton";
 
+export const Login = async () => {
 
-const Login = () => {
+  const session = await auth();
 
-    
-
-if(user) {
+  if (!session) {
     return (
-        <div>
-            <p>Welcome, {user.username}!</p>
-            <button onClick={logOut}>Log Out</button>
+      <div className="card bg-base-100 w-96 shadow-sm">
+        <div className="card-body">
+          <h2 className="card-title">Login</h2>
+          <p>Please sign in to continue.</p>
         </div>
-    );
-}
+        <LoginButton />
+      </div>
 
-return (
-    <div>
-      <button onClick={loginWithGoogle}>
-        Continue with Google
-      </button>
-
-      <button onClick={loginWithCognito}>
-        Continue with Cognito
-      </button>
+    )
+  }
+  return (
+    <div className="card bg-base-100 w-96 shadow-sm">
+      <div className="card-body">
+        <h2 className="card-title">Login</h2>
+        <p>Please sign in to continue.</p>
+      </div>
+      <LogoutButton />
     </div>
   );
 }
